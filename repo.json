@@ -16,11 +16,11 @@
   {
    "id": "com.afnas.liveicons",
    "name": "LiveIcons",
-   "version": "0.3",
+   "version": "0.4",
    "author": "Afnas",
    "description": "Per-app animations for Messages, Maps, Camera, Home and Weather",
-   "file": "packages/com.afnas.liveicons-0.3.json",
-   "sha256": "e689c161beb286ee3ae9d01d17a4b43aac63de07bdec11c78830bdf07f13ffab"
+   "file": "packages/com.afnas.liveicons-0.4.json",
+   "sha256": "7a2a6480e9f70175a1144dfb8553bab35b63ee950ca2a6b93e2e067982c9e58f"
   }
  ],
  "icon": "icon.png"
