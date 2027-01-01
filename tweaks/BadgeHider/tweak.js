@@ -109,8 +109,8 @@ function playPop(badge) {
     if (!badge.window()) return; // called on removal too
     const size = tint ? SCALE : 1;
     const layer = badge.layer();
-    addSpring(layer, "transform.scale", size * 0.4, size, 14, 0.45);
-    addSpring(layer, "transform.rotation.z", 0.14, 0, 12, 0.5); // radians
+    addSpring(layer, "transform.scale", size * 0.75, size, 20, 0.35);
+    addSpring(layer, "transform.rotation.z", 0.05, 0, 18, 0.35); // radians
   } catch (e) {
     log("[GlassBadge] pop error", e);
   }
@@ -119,6 +119,7 @@ function playPop(badge) {
 function refresh() {
   readSettings();
   for (const badge of views(BADGE)) {
+    try{const g=badge.viewWithTag_(GLASS); if(g) g.removeFromSuperview();}catch(e){}
     restoreTapped(badge);
     styleBadge(badge);
   }
@@ -153,11 +154,20 @@ hook(BADGE, "pointInside:withEvent:", (self, orig, point, event) => {
     return x >= -14 && y >= -14 && x <= b.size.width + 14 && y <= b.size.height + 14;
   } catch (e) { return orig(point, event); }
 });
-// Tap hides it. Do not pass touch on, or the app opens.
+// Swipe down on badge hides it.
+let swipeStartY = null;
+function touchY(self, touches){ try{const touch=touches.anyObject(); const pt=touch.locationInView_(self); return pt.y!==undefined?pt.y:pt[1];}catch(e){return null;} }
+hook(BADGE, "touchesBegan:withEvent:", (self, orig, touches, event) => {
+  swipeStartY = tapToHide ? touchY(self, touches) : null;
+  if (!tapToHide) orig(touches, event);
+});
 hook(BADGE, "touchesEnded:withEvent:", (self, orig, touches, event) => {
   if (!tapToHide) { orig(touches, event); return; }
-  self.setTag_(TAPPED);
-  self.setAlpha_(0);
+  const y = touchY(self, touches);
+  if (swipeStartY !== null && y !== null && y - swipeStartY > 18) {
+    self.setTag_(TAPPED); self.setAlpha_(0);
+  }
+  swipeStartY = null;
 });
 
 onPrefs(refresh);
