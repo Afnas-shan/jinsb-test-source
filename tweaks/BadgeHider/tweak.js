@@ -56,16 +56,16 @@ function updateGlass(badge) {
       return;
     }
     if (old) {
-      old.setFrame_(badge.bounds());
+      old.setFrame_(badge.bounds()); try{old.setAlpha_(0.35+(globalThis.__ga||0.12)*0.65);}catch(e){}
       return;
     }
-    const effect = cls("UIGlassEffect").effectWithStyle_(0);
+    const effect = cls("UIGlassEffect").effectWithStyle_((globalThis.__ga||0.12)>0.5?1:0);
     const glass = cls("UIVisualEffectView").alloc().initWithEffect_(effect);
     glass.setTag_(GLASS);
     glass.setFrame_(badge.bounds());
     glass.setAutoresizingMask_(18); // follow the badge's width and height
     glass.setUserInteractionEnabled_(false);
-    try{glass.setAlpha_(0.3+(globalThis.__ga||0.12)*0.7);}catch(e){}
+    try{glass.setAlpha_(0.35+(globalThis.__ga||0.12)*0.65);}catch(e){}
     glass.setCornerConfiguration_(cls("UICornerConfiguration").capsuleConfiguration());
     badge.insertSubview_atIndex_(glass, 0);
   } catch (e) {
