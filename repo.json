@@ -12,6 +12,15 @@
    "file": "packages/com.afnas.badgehider-1.27.json",
    "sha256": "efe9e3432fdf48678d67f1d55bcd02b4656f4d0efc2ace8737cc802c68d6f0ba",
    "icon": "icons/com.afnas.badgehider.png"
+  },
+  {
+   "id": "com.afnas.liveicons",
+   "name": "LiveIcons",
+   "version": "0.3",
+   "author": "Afnas",
+   "description": "Per-app animations for Messages, Maps, Camera, Home and Weather",
+   "file": "packages/com.afnas.liveicons-0.3.json",
+   "sha256": "e689c161beb286ee3ae9d01d17a4b43aac63de07bdec11c78830bdf07f13ffab"
   }
  ],
  "icon": "icon.png"
