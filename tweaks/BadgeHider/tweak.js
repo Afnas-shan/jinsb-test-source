@@ -20,7 +20,6 @@ let liquid = false;  // Glass badge is the active style
 let tint = null;     // cached UIColor, null = stock red badge
 let bounce = false;
 let tapToHide = false;
-let noVibrate=false;
 let didEnableTouch = false;
 let didHide = false; // restore alpha only if this tweak changed it
 
@@ -42,7 +41,6 @@ function readSettings() {
   tint = style ? makeColor(liquid ? [0,0,0,0] : style[1]) : null; globalThis.__ga=ga;
   bounce = enabled && !hidden && !!pref("bounce");
   tapToHide = enabled && !hidden && !!pref("tap");
-  noVibrate = enabled && !!pref("noVibrate");
 }
 
 // Add or remove the system glass behind the number.
@@ -144,32 +142,6 @@ hook(BADGE, "didMoveToWindow", (self, orig) => {
   });
 });
 
-// Bigger tap area: badge is small and sits on the icon corner.
-hook(BADGE, "pointInside:withEvent:", (self, orig, point, event) => {
-  if (!tapToHide) return orig(point, event);
-  try {
-    const b = self.bounds();
-    const x = point.x !== undefined ? point.x : point[0];
-    const y = point.y !== undefined ? point.y : point[1];
-    return x >= -14 && y >= -14 && x <= b.size.width + 14 && y <= b.size.height + 14;
-  } catch (e) { return orig(point, event); }
-});
-// Swipe down on badge hides it.
-let swipeStartY = null;
-function touchY(self, touches){ try{const touch=touches.anyObject(); const pt=touch.locationInView_(self); return pt.y!==undefined?pt.y:pt[1];}catch(e){return null;} }
-hook(BADGE, "touchesBegan:withEvent:", (self, orig, touches, event) => {
-  swipeStartY = tapToHide ? touchY(self, touches) : null;
-  if (!tapToHide) orig(touches, event);
-});
-hook(BADGE, "touchesEnded:withEvent:", (self, orig, touches, event) => {
-  if (!tapToHide) { orig(touches, event); return; }
-  const y = touchY(self, touches);
-  if (swipeStartY !== null && y !== null && y - swipeStartY > 18) {
-    self.setTag_(TAPPED); self.setAlpha_(0);
-  }
-  swipeStartY = null;
-});
-
 onPrefs(refresh);
 onSwitch(on => {
   enabled = on;
@@ -177,28 +149,3 @@ onSwitch(on => {
 });
 refresh();
 
-// Turn off Apple's default SpringBoard vibration/haptics.
-try{hook("UIImpactFeedbackGenerator","impactOccurred",(s,o)=>{if(!noVibrate)o();});}catch(e){}
-try{hook("UIImpactFeedbackGenerator","impactOccurredWithIntensity:",(s,o,i)=>{if(!noVibrate)o(i);});}catch(e){}
-try{hook("UINotificationFeedbackGenerator","notificationOccurred:",(s,o,i)=>{if(!noVibrate)o(i);});}catch(e){}
-try{hook("UISelectionFeedbackGenerator","selectionChanged",(s,o)=>{if(!noVibrate)o();});}catch(e){}
-
-// Bounce badges when Home Screen page changes.
-let lastPage = -1;
-try {
-  hook("SBIconScrollView", "setContentOffset:", (self, orig, offset) => {
-    orig(offset);
-    try {
-      if (!bounce) return;
-      const w = self.bounds().size ? self.bounds().size.width : self.bounds()[1][0];
-      const x = offset.x !== undefined ? offset.x : offset[0];
-      if (!w) return;
-      const page = Math.round(x / w);
-      if (page !== lastPage) {
-        const first = lastPage === -1;
-        lastPage = page;
-        if (!first) for (const badge of views(BADGE)) if (badge.window()) playPop(badge);
-      }
-    } catch (e) {}
-  });
-} catch (e) { log("[GlassBadge] page hook error", e); }
