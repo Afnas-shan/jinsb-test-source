@@ -21,6 +21,7 @@ let tint = null;     // cached UIColor, null = stock red badge
 let bounce = false;
 let tapToHide = false;
 let adaptive=false;
+let noVibrate=false;
 let didEnableTouch = false;
 let didHide = false; // restore alpha only if this tweak changed it
 
@@ -42,6 +43,7 @@ function readSettings() {
   bounce = enabled && !hidden && !!pref("bounce");
   tapToHide = enabled && !hidden && !!pref("tap");
   adaptive = enabled && !hidden && !!pref("adaptive");
+  noVibrate = enabled && !!pref("noVibrate");
 }
 
 // Add or remove the system glass behind the number.
@@ -174,3 +176,9 @@ onSwitch(on => {
   refresh();
 });
 refresh();
+
+// Turn off Apple's default SpringBoard vibration/haptics.
+try{hook("UIImpactFeedbackGenerator","impactOccurred",(s,o)=>{if(!noVibrate)o();});}catch(e){}
+try{hook("UIImpactFeedbackGenerator","impactOccurredWithIntensity:",(s,o,i)=>{if(!noVibrate)o(i);});}catch(e){}
+try{hook("UINotificationFeedbackGenerator","notificationOccurred:",(s,o,i)=>{if(!noVibrate)o(i);});}catch(e){}
+try{hook("UISelectionFeedbackGenerator","selectionChanged",(s,o)=>{if(!noVibrate)o();});}catch(e){}
