@@ -139,10 +139,19 @@ hook(BADGE, "didMoveToWindow", (self, orig) => {
   });
 });
 
-// Touching a badge hides it. The touch is still passed on to the system.
-hook(BADGE, "touchesBegan:withEvent:", (self, orig, touches, event) => {
-  orig(touches, event);
-  if (!tapToHide) return;
+// Bigger tap area: badge is small and sits on the icon corner.
+hook(BADGE, "pointInside:withEvent:", (self, orig, point, event) => {
+  if (!tapToHide) return orig(point, event);
+  try {
+    const b = self.bounds();
+    const x = point.x !== undefined ? point.x : point[0];
+    const y = point.y !== undefined ? point.y : point[1];
+    return x >= -14 && y >= -14 && x <= b.size.width + 14 && y <= b.size.height + 14;
+  } catch (e) { return orig(point, event); }
+});
+// Tap hides it. Do not pass touch on, or the app opens.
+hook(BADGE, "touchesEnded:withEvent:", (self, orig, touches, event) => {
+  if (!tapToHide) { orig(touches, event); return; }
   self.setTag_(TAPPED);
   self.setAlpha_(0);
 });
