@@ -84,15 +84,20 @@ function styleBadge(badge) {
     // Hide first, so a color or scale error can't block it.
     if (hidden) badge.setAlpha_(0);
     else if (didHide) badge.setAlpha_(1);
-    if (adaptive) {
-      let v=badge, chain=[];
-      for(let i=0;i<6 && v;i++){ try{chain.push(String(v.class()));}catch(e){chain.push("?");}
-        for(const m of ["applicationBundleIdentifier","bundleIdentifier","icon","iconImage","image"]){
-          try{ const fn=v[m+"_"]||v[m]; if(fn){ const val=fn.call(v); if(val) log("[GlassBadge adaptive]",m,String(val).slice(0,120)); } }catch(e){}
+    if (adaptive && !badge.__gbLogged) {
+      badge.__gbLogged = true;
+      let v=badge;
+      for(let i=0;i<6 && v;i++){
+        let cn=""; try{cn=String(v.class());}catch(e){}
+        if(cn.includes("SBIconView")){
+          for(const m of ["icon","applicationBundleIdentifier","bundleIdentifier","displayName"]){
+            try{const val=v[m](); if(val) log("[GlassBadge adaptive]",m,String(val).slice(0,160));}catch(e){log("[GlassBadge adaptive err]",m,String(e).slice(0,80));}
+          }
+          try{const ic=v.icon(); if(ic) for(const m of ["applicationBundleIdentifier","bundleIdentifier","displayName","name"]){try{const val=ic[m](); if(val) log("[GlassBadge adaptive icon]",m,String(val).slice(0,160));}catch(e){}}}catch(e){}
+          try{for(const s of v.subviews()) log("[GlassBadge adaptive sub]",String(s.class()));}catch(e){}
         }
         try{v=v.superview();}catch(e){break;}
       }
-      log("[GlassBadge adaptive chain]",chain.join(" > "));
     }
     updateGlass(badge);
     badge.setOverrideBadgeBackgroundColor_(tint);
