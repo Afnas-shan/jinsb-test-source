@@ -182,3 +182,23 @@ try{hook("UIImpactFeedbackGenerator","impactOccurred",(s,o)=>{if(!noVibrate)o();
 try{hook("UIImpactFeedbackGenerator","impactOccurredWithIntensity:",(s,o,i)=>{if(!noVibrate)o(i);});}catch(e){}
 try{hook("UINotificationFeedbackGenerator","notificationOccurred:",(s,o,i)=>{if(!noVibrate)o(i);});}catch(e){}
 try{hook("UISelectionFeedbackGenerator","selectionChanged",(s,o)=>{if(!noVibrate)o();});}catch(e){}
+
+// Bounce badges when Home Screen page changes.
+let lastPage = -1;
+try {
+  hook("SBIconScrollView", "setContentOffset:", (self, orig, offset) => {
+    orig(offset);
+    try {
+      if (!bounce) return;
+      const w = self.bounds().size ? self.bounds().size.width : self.bounds()[1][0];
+      const x = offset.x !== undefined ? offset.x : offset[0];
+      if (!w) return;
+      const page = Math.round(x / w);
+      if (page !== lastPage) {
+        const first = lastPage === -1;
+        lastPage = page;
+        if (!first) for (const badge of views(BADGE)) if (badge.window()) playPop(badge);
+      }
+    } catch (e) {}
+  });
+} catch (e) { log("[GlassBadge] page hook error", e); }
