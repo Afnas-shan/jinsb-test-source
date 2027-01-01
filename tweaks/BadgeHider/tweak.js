@@ -20,7 +20,6 @@ let liquid = false;  // Glass badge is the active style
 let tint = null;     // cached UIColor, null = stock red badge
 let bounce = false;
 let tapToHide = false;
-let adaptive=false;
 let noVibrate=false;
 let didEnableTouch = false;
 let didHide = false; // restore alpha only if this tweak changed it
@@ -43,7 +42,6 @@ function readSettings() {
   tint = style ? makeColor(liquid ? [0,0,0,0] : style[1]) : null; globalThis.__ga=ga;
   bounce = enabled && !hidden && !!pref("bounce");
   tapToHide = enabled && !hidden && !!pref("tap");
-  adaptive = enabled && !hidden && !!pref("adaptive");
   noVibrate = enabled && !!pref("noVibrate");
 }
 
@@ -86,20 +84,6 @@ function styleBadge(badge) {
     // Hide first, so a color or scale error can't block it.
     if (hidden) badge.setAlpha_(0);
     else if (didHide) badge.setAlpha_(1);
-    if (adaptive) { log("[GlassBadge adaptive start]");
-      let v=badge;
-      for(let i=0;i<6 && v;i++){
-        let cn=""; try{cn=String(v.class());}catch(e){}
-        if(cn.includes("SBIconView")){
-          for(const m of ["icon","applicationBundleIdentifier","bundleIdentifier","displayName"]){
-            try{const val=v[m](); if(val) log("[GlassBadge adaptive]",m,String(val).slice(0,160));}catch(e){log("[GlassBadge adaptive err]",m,String(e).slice(0,80));}
-          }
-          try{const ic=v.icon(); if(ic) for(const m of ["applicationBundleIdentifier","bundleIdentifier","displayName","name"]){try{const val=ic[m](); if(val) log("[GlassBadge adaptive icon]",m,String(val).slice(0,160));}catch(e){}}}catch(e){}
-          try{for(const s of v.subviews()) log("[GlassBadge adaptive sub]",String(s.class()));}catch(e){}
-        }
-        try{v=v.superview();}catch(e){break;}
-      }
-    }
     updateGlass(badge);
     badge.setOverrideBadgeBackgroundColor_(tint);
     badge.setValue_forKeyPath_(tint ? SCALE : 1, "layer.transform.scale");
