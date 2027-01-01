@@ -1,0 +1,18 @@
+{
+ "name": "Afnas Tweaks",
+ "description": "My own tweaks for jinsb.",
+ "packages": [
+  {
+   "id": "com.afnas.badgehider",
+   "name": "GlassBadge",
+   "version": "1.7",
+   "author": "Afnas",
+   "description": "Glass badge with numbers, or hide badges.",
+   "section": "Utilities",
+   "file": "packages/com.afnas.badgehider-1.7.json",
+   "sha256": "181991ed9c44350236fffecfce3bd99fa5fb469cefe46dc8f5c094999d507adc",
+   "icon": "icons/com.afnas.badgehider.png"
+  }
+ ],
+ "icon": "icon.png"
+}
