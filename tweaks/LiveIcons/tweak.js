@@ -66,7 +66,9 @@ function clear(target) {
   if (old) old.removeFromSuperview();
 }
 
+let logged=false;
 function update() {
+  if(!logged){logged=true; views("SBIconView").slice(0,20).forEach(icon=>{try{log("LiveIcons diag id="+icon.icon().applicationBundleID()+" img="+!!icon.currentImageView()+" bounds="+icon.currentImageView().bounds());}catch(e){log("LiveIcons diag err "+e);}});}
   views("SBIconView").forEach(icon => {
     try {
       const target = icon.currentImageView();
