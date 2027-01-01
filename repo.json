@@ -5,12 +5,12 @@
   {
    "id": "com.afnas.badgehider",
    "name": "GlassBadge",
-   "version": "1.21",
+   "version": "1.22",
    "author": "Afnas",
    "description": "Glass badge with numbers, or hide badges.",
    "section": "Utilities",
-   "file": "packages/com.afnas.badgehider-1.21.json",
-   "sha256": "79385b060d3aed0a5b87a9f5de4247a9266f0161946dd875a27b810351ad79e7",
+   "file": "packages/com.afnas.badgehider-1.22.json",
+   "sha256": "1bc06b533f42f6f248d23a32c24ab1e0d2b5021a1f5f5163969958d204ae01f5",
    "icon": "icons/com.afnas.badgehider.png"
   }
  ],
