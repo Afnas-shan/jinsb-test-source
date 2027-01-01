@@ -20,6 +20,7 @@ let liquid = false;  // Glass badge is the active style
 let tint = null;     // cached UIColor, null = stock red badge
 let bounce = false;
 let tapToHide = false;
+let adaptive=false;
 let didEnableTouch = false;
 let didHide = false; // restore alpha only if this tweak changed it
 
@@ -40,6 +41,7 @@ function readSettings() {
   tint = style ? makeColor(style[1]) : null;
   bounce = enabled && !hidden && !!pref("bounce");
   tapToHide = enabled && !hidden && !!pref("tap");
+  adaptive = enabled && !hidden && !!pref("adaptive");
 }
 
 // Add or remove the system glass behind the number.
@@ -80,6 +82,16 @@ function styleBadge(badge) {
     // Hide first, so a color or scale error can't block it.
     if (hidden) badge.setAlpha_(0);
     else if (didHide) badge.setAlpha_(1);
+    if (adaptive) {
+      let v=badge, chain=[];
+      for(let i=0;i<6 && v;i++){ try{chain.push(String(v.class()));}catch(e){chain.push("?");}
+        for(const m of ["applicationBundleIdentifier","bundleIdentifier","icon","iconImage","image"]){
+          try{ const fn=v[m+"_"]||v[m]; if(fn){ const val=fn.call(v); if(val) log("[GlassBadge adaptive]",m,String(val).slice(0,120)); } }catch(e){}
+        }
+        try{v=v.superview();}catch(e){break;}
+      }
+      log("[GlassBadge adaptive chain]",chain.join(" > "));
+    }
     updateGlass(badge);
     badge.setOverrideBadgeBackgroundColor_(tint);
     badge.setValue_forKeyPath_(tint ? SCALE : 1, "layer.transform.scale");
