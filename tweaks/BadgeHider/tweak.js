@@ -109,8 +109,8 @@ function playPop(badge) {
     if (!badge.window()) return; // called on removal too
     const size = tint ? SCALE : 1;
     const layer = badge.layer();
-    addSpring(layer, "transform.scale", size * 0.55, size, 14, 0.45);
-    addSpring(layer, "transform.rotation.z", 0.12, 0, 12, 0.5); // radians
+    addSpring(layer, "transform.scale", size * 0.4, size, 14, 0.45);
+    addSpring(layer, "transform.rotation.z", 0.35, 0, 8, 0.7); // radians
   } catch (e) {
     log("[GlassBadge] pop error", e);
   }
