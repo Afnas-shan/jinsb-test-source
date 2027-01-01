@@ -3,20 +3,24 @@
 
 const BADGE = "SBIconBadgeView";
 const SCALE = 0.85;
+const TAPPED = 7341; // view tag: this badge was tapped away
+const GLASS = 7342;  // view tag: our Liquid Glass layer
 
 // First switched-on entry wins. Values are [red, green, blue, alpha].
 const STYLES = [
   ["purple", [0.55, 0.35, 1, 0.9]],
   ["blue",   [0.2, 0.6, 1, 0.9]],
   ["black",  [0.05, 0.05, 0.05, 0.85]],
-  ["adaptive", null],
   ["glass",  [1, 1, 1, 0.12]],
 ];
 
 let enabled = true;
 let hidden = false;  // current setting, cached so hooks stay cheap
+let liquid = false;  // Glass badge is the active style
 let tint = null;     // cached UIColor, null = stock red badge
 let bounce = false;
+let tapToHide = false;
+let didEnableTouch = false;
 let didHide = false; // restore alpha only if this tweak changed it
 
 function makeColor(rgba) {
@@ -31,75 +35,119 @@ function makeColor(rgba) {
 function readSettings() {
   hidden = enabled && !!pref("hide");
   const style = enabled && !hidden && STYLES.find(([key]) => pref(key));
-  tint = style ? makeColor(style[1]) : null;
+  liquid = !!style && style[0] === "glass" && !!cls("UIGlassEffect");
+  // Clear background under real glass; flat colors otherwise.
+  tint = style ? makeColor(liquid ? [0, 0, 0, 0] : style[1]) : null;
   bounce = enabled && !hidden && !!pref("bounce");
+  tapToHide = enabled && !hidden && !!pref("tap");
+}
+
+// Add or remove the system glass behind the number.
+function updateGlass(badge) {
+  try {
+    const old = badge.viewWithTag_(GLASS);
+    if (!liquid) {
+      if (old) old.removeFromSuperview();
+      return;
+    }
+    if (old) {
+      old.setFrame_(badge.bounds());
+      return;
+    }
+    const effect = cls("UIGlassEffect").effectWithStyle_(0);
+    const glass = cls("UIVisualEffectView").alloc().initWithEffect_(effect);
+    glass.setTag_(GLASS);
+    glass.setFrame_(badge.bounds());
+    glass.setAutoresizingMask_(18); // follow the badge's width and height
+    glass.setUserInteractionEnabled_(false);
+    glass.setCornerConfiguration_(cls("UICornerConfiguration").capsuleConfiguration());
+    badge.insertSubview_atIndex_(glass, 0);
+  } catch (e) {
+    log("[GlassBadge] glass error", e);
+  }
+}
+
+// Bring back a badge that was tapped away.
+function restoreTapped(badge) {
+  if (badge.tag() !== TAPPED) return;
+  badge.setTag_(0);
+  badge.setAlpha_(1);
 }
 
 function styleBadge(badge) {
   try {
-    badge.setUserInteractionEnabled_(true); let useTint=tint;
-    if(pref("adaptive") && enabled && !hidden){
-      try{
-        let v=badge.superview(), img=null;
-        for(let i=0;i<4 && v;i++){ try{ img=v.iconImage?v.iconImage():null; }catch(e){} if(img) break; try{ img=v.image?v.image():null; }catch(e){} if(img) break; v=v.superview(); }
-        if(img && img.averageColor) useTint=img.averageColor();
-      }catch(e){ log("[GlassBadge] adaptive",e); }
-    }
-    badge.setOverrideBadgeBackgroundColor_(useTint);
-    badge.setValue_forKeyPath_(tint ? SCALE : 1, "layer.transform.scale");
+    if (tapToHide || didEnableTouch) badge.setUserInteractionEnabled_(tapToHide);
+    // Hide first, so a color or scale error can't block it.
     if (hidden) badge.setAlpha_(0);
     else if (didHide) badge.setAlpha_(1);
+    updateGlass(badge);
+    badge.setOverrideBadgeBackgroundColor_(tint);
+    badge.setValue_forKeyPath_(tint ? SCALE : 1, "layer.transform.scale");
   } catch (e) {
     log("[GlassBadge] style error", e);
   }
 }
 
-// One short spring, run by Core Animation. It removes itself when done.
-function playBounce(badge) {
+// A spring from one value to rest. Core Animation removes it when done.
+function addSpring(layer, keyPath, from, to, damping, duration) {
+  const spring = cls("CASpringAnimation").animationWithKeyPath_(keyPath);
+  spring.setFromValue_(from);
+  spring.setToValue_(to);
+  spring.setStiffness_(400);
+  spring.setDamping_(damping);
+  spring.setDuration_(duration);
+  layer.addAnimation_forKey_(spring, "glassBadge." + keyPath);
+}
+
+// Pop in, then wiggle to a stop. Plays once.
+function playPop(badge) {
   try {
-    if (!badge.window()) return;
+    if (!badge.window()) return; // called on removal too
     const size = tint ? SCALE : 1;
-    const pop = cls("CAKeyframeAnimation").animationWithKeyPath_("transform.scale");
-    pop.setValues_([size*0.5, size*1.18, size*0.92, size*1.06, size]);
-    pop.setKeyTimes_([0, 0.35, 0.6, 0.8, 1]);
-    pop.setDuration_(0.65);
-    const wiggle = cls("CAKeyframeAnimation").animationWithKeyPath_("transform.rotation.z");
-    wiggle.setValues_([0, -0.14, 0.12, -0.06, 0]);
-    wiggle.setKeyTimes_([0, 0.3, 0.55, 0.8, 1]);
-    wiggle.setDuration_(0.65);
-    const group = cls("CAAnimationGroup").animation();
-    group.setAnimations_([pop, wiggle]);
-    group.setDuration_(0.65);
-    badge.layer().addAnimation_forKey_(group, "glassBounce");
-  } catch (e) { log("[GlassBadge] bounce error", e); }
+    const layer = badge.layer();
+    addSpring(layer, "transform.scale", size * 0.4, size, 14, 0.45);
+    addSpring(layer, "transform.rotation.z", 0.35, 0, 8, 0.7); // radians
+  } catch (e) {
+    log("[GlassBadge] pop error", e);
+  }
 }
-let lastBounce=0;
-function maybeBounce(badge){
- const now=Date.now();
- if(bounce && now-lastBounce>800){ lastBounce=now; playBounce(badge); }
-}
-hook(BADGE,"touchesBegan:withEvent:",(self,orig,t,e)=>{
- orig(t,e);
- try{ playBounce(self); after(0.35,()=>self.setAlpha_(0)); after(5,()=>{ if(!hidden){ self.setAlpha_(1); playBounce(self); } }); }catch(err){}
-});
+
 function refresh() {
   readSettings();
-  for (const badge of views(BADGE)) { styleBadge(badge); if (bounce) playBounce(badge); }
+  for (const badge of views(BADGE)) {
+    restoreTapped(badge);
+    styleBadge(badge);
+  }
+  didEnableTouch = tapToHide;
   didHide = hidden;
 }
 
 // Keep SpringBoard from undoing the style.
-hook(BADGE, "setAlpha:", (self, orig, alpha) => { readSettings(); return orig(hidden ? 0 : alpha); });
-hook(BADGE, "setOverrideBadgeBackgroundColor:", (self, orig, color) => { readSettings(); return orig(tint || color); });
+hook(BADGE, "setAlpha:", (self, orig, alpha) => {
+  const tapped = tapToHide && self.tag() === TAPPED;
+  orig(hidden || tapped ? 0 : alpha);
+});
+hook(BADGE, "setOverrideBadgeBackgroundColor:", (self, orig, color) => orig(tint || color));
 
 // Style badges that appear later.
-hook(BADGE,"_configureForText:highlighted:",(self,orig,t,h)=>{ const old=self.text(); orig(t,h); readSettings(); if(bounce && old!==t) after(0,()=>playBounce(self)); });
 hook(BADGE, "didMoveToWindow", (self, orig) => {
   orig();
-  readSettings(); after(0, () => { styleBadge(self); maybeBounce(self); });
+  if (hidden || tint || bounce || tapToHide) after(0, () => {
+    if (self.window()) restoreTapped(self);
+    styleBadge(self);
+    if (bounce) playPop(self);
+  });
 });
 
-try{onPrefs(refresh);}catch(e){log('[GlassBadge] onPrefs not available');}
+// Touching a badge hides it. The touch is still passed on to the system.
+hook(BADGE, "touchesBegan:withEvent:", (self, orig, touches, event) => {
+  orig(touches, event);
+  if (!tapToHide) return;
+  self.setTag_(TAPPED);
+  self.setAlpha_(0);
+});
+
+onPrefs(refresh);
 onSwitch(on => {
   enabled = on;
   refresh();
