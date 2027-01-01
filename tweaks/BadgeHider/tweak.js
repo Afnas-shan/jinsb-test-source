@@ -35,9 +35,9 @@ function makeColor(rgba) {
 function readSettings() {
   hidden = enabled && !!pref("hide");
   const style = enabled && !hidden && STYLES.find(([key]) => pref(key));
-  liquid = !!style && style[0] === "glass" && !!cls("UIGlassEffect");
+  liquid = false; // lite: no blur view, saves battery
   // Clear background under real glass; flat colors otherwise.
-  tint = style ? makeColor(liquid ? [0, 0, 0, 0] : style[1]) : null;
+  tint = style ? makeColor(style[1]) : null;
   bounce = enabled && !hidden && !!pref("bounce");
   tapToHide = enabled && !hidden && !!pref("tap");
 }
