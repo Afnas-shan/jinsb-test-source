@@ -86,8 +86,7 @@ function styleBadge(badge) {
     // Hide first, so a color or scale error can't block it.
     if (hidden) badge.setAlpha_(0);
     else if (didHide) badge.setAlpha_(1);
-    if (adaptive && !badge.__gbLogged) {
-      badge.__gbLogged = true;
+    if (adaptive) { log("[GlassBadge adaptive start]");
       let v=badge;
       for(let i=0;i<6 && v;i++){
         let cn=""; try{cn=String(v.class());}catch(e){}
