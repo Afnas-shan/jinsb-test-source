@@ -40,7 +40,7 @@ function readSettings() {
   liquid = !!style && style[0] === "glass" && !!cls("UIGlassEffect");
   // Clear background under real glass; flat colors otherwise.
   let ga = Number(pref("glassAlpha")); if(!(ga>=0 && ga<=1)) ga=0.12;
-  tint = style ? makeColor(liquid ? [1,1,1,ga] : style[1]) : null;
+  tint = style ? makeColor(liquid ? [0,0,0,0] : style[1]) : null; globalThis.__ga=ga;
   bounce = enabled && !hidden && !!pref("bounce");
   tapToHide = enabled && !hidden && !!pref("tap");
   adaptive = enabled && !hidden && !!pref("adaptive");
@@ -65,6 +65,7 @@ function updateGlass(badge) {
     glass.setFrame_(badge.bounds());
     glass.setAutoresizingMask_(18); // follow the badge's width and height
     glass.setUserInteractionEnabled_(false);
+    try{glass.setAlpha_(0.3+(globalThis.__ga||0.12)*0.7);}catch(e){}
     glass.setCornerConfiguration_(cls("UICornerConfiguration").capsuleConfiguration());
     badge.insertSubview_atIndex_(glass, 0);
   } catch (e) {
