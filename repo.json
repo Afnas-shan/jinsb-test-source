@@ -14,6 +14,17 @@
    "icon": "icons/com.afnas.badgehider.png"
   },
   {
+   "id": "com.afnas.glassbadge24",
+   "name": "GlassBadge 2.4",
+   "version": "2.4",
+   "author": "Afnas",
+   "description": "Liquid Glass or colored badges, pop animation, or hide them. If several colors are on: Purple, Blue, Black, then Glass.",
+   "section": "Utilities",
+   "file": "packages/com.afnas.glassbadge24-2.4.json",
+   "sha256": "f12da7a5ca6129a36f2d484c80dfe0185772d1464153131cc2c7cf5e3c7564c1",
+   "icon": "icons/com.afnas.glassbadge24.png"
+  },
+  {
    "id": "com.afnas.liveicons",
    "name": "LiveIcons",
    "version": "0.4",
