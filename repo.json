@@ -5,12 +5,12 @@
   {
    "id": "com.afnas.badgehider",
    "name": "GlassBadge",
-   "version": "1.32",
+   "version": "2.0",
    "author": "Afnas",
-   "description": "Glass badge with numbers, or hide badges.",
+   "description": "Liquid Glass or colored badges, pop animation, or hide them. If several colors are on: Purple, Blue, Black, then Glass.",
    "section": "Utilities",
-   "file": "packages/com.afnas.badgehider-1.32.json",
-   "sha256": "f4f33688f60a3a28b242d4373363e8fb61787d10d8d51f9539f4ad20f290cc45",
+   "file": "packages/com.afnas.badgehider-2.0.json",
+   "sha256": "d0d80ab1ecb95daa848941b3f449f151da2982b0f209bc2712869bedf374f348",
    "icon": "icons/com.afnas.badgehider.png"
   },
   {
