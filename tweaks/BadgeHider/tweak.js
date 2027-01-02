@@ -76,10 +76,31 @@ function restoreTapped(badge) {
   badge.setAlpha_(1);
 }
 
+// zPosition only orders siblings, so also raise every wrapper
+// between the badge and its icon view.
+function raise(badge) {
+  try {
+    const iconClass = cls("SBIconView");
+    const chain = [];
+    let v = badge;
+    let found = false;
+    for (let i = 0; i < 4 && v && v.superview(); i++) {
+      chain.push(v);
+      v = v.superview();
+      if (v.isKindOfClass_(iconClass)) { found = true; break; }
+    }
+    for (const view of found ? chain : [badge]) {
+      view.layer().setZPosition_(999);
+      view.superview().bringSubviewToFront_(view);
+    }
+  } catch (e) {
+    log("[GlassBadge] raise error", e);
+  }
+}
+
 function styleBadge(badge) {
   try {
-    badge.layer().setZPosition_(999);
-    const parent=badge.superview(); if(parent) parent.bringSubviewToFront_(badge);
+    raise(badge);
     if (tapToHide || didEnableTouch) badge.setUserInteractionEnabled_(tapToHide);
     // Hide first, so a color or scale error can't block it.
     if (hidden) badge.setAlpha_(0);
@@ -133,6 +154,12 @@ hook(BADGE, "setAlpha:", (self, orig, alpha) => {
   orig(hidden || tapped ? 0 : alpha);
 });
 hook(BADGE, "setOverrideBadgeBackgroundColor:", (self, orig, color) => orig(tint || color));
+
+// SpringBoard can reorder views on relayout, so raise again.
+hook(BADGE, "layoutSubviews", (self, orig) => {
+  orig();
+  if (!hidden && tint) raise(self);
+});
 
 // Style badges that appear later.
 hook(BADGE, "didMoveToWindow", (self, orig) => {
