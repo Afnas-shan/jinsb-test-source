@@ -159,7 +159,7 @@ function updateGlow(badge) {
   layer.setBorderColor_(color);
   layer.setShadowColor_(color);
   layer.setShadowOpacity_(1);
-  layer.setShadowRadius_(10); layer.setShadowOffset_({width:0,height:0});
+  layer.setShadowRadius_(10);
   icon.addSubview_(ring);
 }
 
