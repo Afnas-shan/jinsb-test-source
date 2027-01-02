@@ -78,6 +78,8 @@ function restoreTapped(badge) {
 
 function styleBadge(badge) {
   try {
+    badge.layer().setZPosition_(999);
+    const parent=badge.superview(); if(parent) parent.bringSubviewToFront_(badge);
     if (tapToHide || didEnableTouch) badge.setUserInteractionEnabled_(tapToHide);
     // Hide first, so a color or scale error can't block it.
     if (hidden) badge.setAlpha_(0);
