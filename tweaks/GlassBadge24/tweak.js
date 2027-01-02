@@ -125,6 +125,15 @@ function iconViewOf(badge) {
   return null;
 }
 
+const ICON_COLORS={"net.whatsapp.WhatsApp":[0.15,0.85,0.35],"com.google.Gmail":[0.95,0.25,0.2],"com.apple.MobileSMS":[0.2,0.85,0.3],"com.apple.mobilephone":[0.2,0.85,0.3],"com.burbn.instagram":[0.9,0.3,0.6],"com.facebook.Facebook":[0.15,0.4,0.95],"com.google.ios.youtube":[1,0.15,0.15],"com.atebits.Tweetie2":[0.4,0.7,1],"com.apple.Music":[1,0.2,0.35],"com.apple.AppStore":[0.15,0.55,1],"com.apple.Preferences":[0.65,0.65,0.7],"com.apple.mobilesafari":[0.15,0.6,1],"com.linkedin.LinkedIn":[0.1,0.45,0.85],"ph.telegra.Telegraph":[0.2,0.65,0.95],"com.toyopagroup.picaboo":[1,0.85,0.1]};
+function iconColor(icon){
+ try{
+  const bid=icon.icon().applicationBundleID();
+  const rgb=ICON_COLORS[bid];
+  if(rgb) return cls("UIColor").colorWithRed_green_blue_alpha_(rgb[0],rgb[1],rgb[2],1);
+ }catch(e){}
+ return glowColor;
+}
 function removeGlow(icon) {
   const old = icon && icon.viewWithTag_(GLOW_TAG);
   if (old) old.removeFromSuperview();
@@ -138,20 +147,20 @@ function updateGlow(badge) {
   // The badge's parent is the size of the icon picture, without the label.
   const frame = badge.superview().bounds();
   const old = icon.viewWithTag_(GLOW_TAG);
-  if (old) return old.setFrame_(frame);
+  if (old) { old.setFrame_(frame); icon.bringSubviewToFront_(old); return; }
 
   const ring = cls("UIView").alloc().initWithFrame_(frame);
   ring.setTag_(GLOW_TAG);
   ring.setUserInteractionEnabled_(false);
   const layer = ring.layer();
-  const color = glowColor.CGColor();
+  const color = iconColor(icon).CGColor();
   layer.setCornerRadius_(15); // matches a 64 pt icon
-  layer.setBorderWidth_(2);
+  layer.setBorderWidth_(1.5);
   layer.setBorderColor_(color);
   layer.setShadowColor_(color);
   layer.setShadowOpacity_(1);
-  layer.setShadowRadius_(8);
-  icon.insertSubview_atIndex_(ring, 0);
+  layer.setShadowRadius_(10); layer.setShadowOffset_({width:0,height:0});
+  icon.addSubview_(ring);
 }
 
 function applyScale(badge) {
@@ -231,6 +240,10 @@ hook(BADGE, "didMoveToWindow", (self, orig) => {
   });
 });
 
+hook(BADGE, "_configureForText:highlighted:", (self, orig, text, hl) => {
+  orig(text, hl);
+  if (glow || tint || bounce) after(0, () => { styleBadge(self); if (bounce) playPop(self); });
+});
 onPrefs(refresh);
 onSwitch(on => {
   enabled = on;
