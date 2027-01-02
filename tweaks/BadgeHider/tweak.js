@@ -57,13 +57,20 @@ function updateGlass(badge) {
     }
     const effect = cls("UIGlassEffect").effectWithStyle_((globalThis.__ga||0.12)>0.5?1:0);
     const glass = cls("UIVisualEffectView").alloc().initWithEffect_(effect);
-    glass.setTag_(GLASS);
     glass.setFrame_(badge.bounds());
     glass.setAutoresizingMask_(18); // follow the badge's width and height
     glass.setUserInteractionEnabled_(false);
     try{glass.setAlpha_(0.35+(globalThis.__ga||0.12)*0.65);}catch(e){}
     glass.setCornerConfiguration_(cls("UICornerConfiguration").capsuleConfiguration());
-    badge.insertSubview_atIndex_(glass, 0);
+    // A separate glass group, so it isn't composited with the icon's glass.
+    const group = cls("UIVisualEffectView").alloc()
+      .initWithEffect_(cls("UIGlassContainerEffect").alloc().init());
+    group.setTag_(GLASS);
+    group.setFrame_(badge.bounds());
+    group.setAutoresizingMask_(18);
+    group.setUserInteractionEnabled_(false);
+    group.contentView().addSubview_(glass);
+    badge.insertSubview_atIndex_(group, 0);
   } catch (e) {
     log("[GlassBadge] glass error", e);
   }
