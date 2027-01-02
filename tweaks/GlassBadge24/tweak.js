@@ -130,21 +130,13 @@ function removeGlow(icon) {
   if (old) old.removeFromSuperview();
 }
 
-// The icon's picture, without the name label under it.
-function imageFrame(icon) {
-  try {
-    const image = icon.valueForKey_("currentImageView");
-    if (image) return image.frame();
-  } catch (e) {}
-  return icon.bounds();
-}
-
 function updateGlow(badge) {
   const icon = iconViewOf(badge);
   if (!icon) return;
   if (!glow) return removeGlow(icon);
 
-  const frame = imageFrame(icon);
+  // The badge's parent is the size of the icon picture, without the label.
+  const frame = badge.superview().bounds();
   const old = icon.viewWithTag_(GLOW_TAG);
   if (old) return old.setFrame_(frame);
 
@@ -153,8 +145,7 @@ function updateGlow(badge) {
   ring.setUserInteractionEnabled_(false);
   const layer = ring.layer();
   const color = glowColor.CGColor();
-  const width = Number(ring.valueForKeyPath_("bounds.size.width")) || 60;
-  layer.setCornerRadius_(width * 0.25);
+  layer.setCornerRadius_(15); // matches a 64 pt icon
   layer.setBorderWidth_(2);
   layer.setBorderColor_(color);
   layer.setShadowColor_(color);
