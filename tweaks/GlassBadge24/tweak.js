@@ -145,7 +145,7 @@ function updateGlow(badge) {
   if (!glow) return removeGlow(icon);
 
   // The badge's parent is the size of the icon picture, without the label.
-  const frame = badge.superview().bounds();
+  const f = badge.superview().frame(); const frame = {x:f.x-3,y:f.y-3,width:f.width+6,height:f.height+6};
   const old = icon.viewWithTag_(GLOW_TAG);
   if (old) { old.setFrame_(frame); icon.bringSubviewToFront_(old); return; }
 
@@ -154,8 +154,8 @@ function updateGlow(badge) {
   ring.setUserInteractionEnabled_(false);
   const layer = ring.layer();
   const color = iconColor(icon).CGColor();
-  layer.setCornerRadius_(15); // matches a 64 pt icon
-  layer.setBorderWidth_(1.5);
+  layer.setCornerRadius_(18); // matches a 64 pt icon
+  layer.setBorderWidth_(2.5);
   layer.setBorderColor_(color);
   layer.setShadowColor_(color);
   layer.setShadowOpacity_(1);
