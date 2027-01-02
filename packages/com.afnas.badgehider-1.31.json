@@ -1,0 +1,56 @@
+{
+ "id": "com.afnas.badgehider",
+ "name": "GlassBadge",
+ "version": "1.31",
+ "author": "Afnas",
+ "description": "Glass badge with numbers, or hide badges.",
+ "section": "Utilities",
+ "prefs": [
+  {
+   "default": false,
+   "key": "hide",
+   "kind": "switch",
+   "title": "Hide badge"
+  },
+  {
+   "default": true,
+   "key": "glass",
+   "kind": "switch",
+   "title": "Glass badge"
+  },
+  {
+   "default": false,
+   "key": "purple",
+   "kind": "switch",
+   "title": "Purple badge"
+  },
+  {
+   "default": false,
+   "key": "blue",
+   "kind": "switch",
+   "title": "Blue badge"
+  },
+  {
+   "default": false,
+   "key": "black",
+   "kind": "switch",
+   "title": "Black badge"
+  },
+  {
+   "default": false,
+   "key": "bounce",
+   "kind": "switch",
+   "title": "Pop and wiggle"
+  },
+  {
+   "default": 0.12,
+   "key": "glassAlpha",
+   "kind": "slider",
+   "title": "Clear ←→ Tinted",
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  }
+ ],
+ "script": "// GlassBadge for jinsb\n// Event-driven only: no timers, no polling.\n\nconst BADGE = \"SBIconBadgeView\";\nconst SCALE = 0.85;\nconst TAPPED = 7341; // view tag: this badge was tapped away\nconst GLASS = 7342;  // view tag: our Liquid Glass layer\n\n// First switched-on entry wins. Values are [red, green, blue, alpha].\nconst STYLES = [\n  [\"purple\", [0.55, 0.35, 1, 0.9]],\n  [\"blue\",   [0.2, 0.6, 1, 0.9]],\n  [\"black\",  [0.05, 0.05, 0.05, 0.85]],\n  [\"glass\",  [1, 1, 1, 0.12]],\n];\n\nlet enabled = true;\nlet hidden = false;  // current setting, cached so hooks stay cheap\nlet liquid = false;  // Glass badge is the active style\nlet tint = null;     // cached UIColor, null = stock red badge\nlet bounce = false;\nlet tapToHide = false;\nlet didEnableTouch = false;\nlet didHide = false; // restore alpha only if this tweak changed it\n\nfunction makeColor(rgba) {\n  try {\n    return cls(\"UIColor\").colorWithRed_green_blue_alpha_(...rgba);\n  } catch (e) {\n    log(\"[GlassBadge] color error\", e);\n    return null;\n  }\n}\n\nfunction readSettings() {\n  hidden = enabled && !!pref(\"hide\");\n  const style = enabled && !hidden && STYLES.find(([key]) => pref(key));\n  liquid = !!style && style[0] === \"glass\" && !!cls(\"UIGlassEffect\");\n  // Clear background under real glass; flat colors otherwise.\n  let ga = Number(pref(\"glassAlpha\")); if(!(ga>=0 && ga<=1)) ga=0.12;\n  tint = style ? makeColor(liquid ? [0,0,0,0] : style[1]) : null; globalThis.__ga=ga;\n  bounce = enabled && !hidden && !!pref(\"bounce\");\n  tapToHide = enabled && !hidden && !!pref(\"tap\");\n}\n\n// Add or remove the system glass behind the number.\nfunction updateGlass(badge) {\n  try {\n    const old = badge.viewWithTag_(GLASS);\n    if (!liquid) {\n      if (old) old.removeFromSuperview();\n      return;\n    }\n    if (old) {\n      old.setFrame_(badge.bounds()); try{old.setAlpha_(0.35+(globalThis.__ga||0.12)*0.65);}catch(e){}\n      return;\n    }\n    const effect = cls(\"UIGlassEffect\").effectWithStyle_((globalThis.__ga||0.12)>0.5?1:0);\n    const glass = cls(\"UIVisualEffectView\").alloc().initWithEffect_(effect);\n    glass.setTag_(GLASS);\n    glass.setFrame_(badge.bounds());\n    glass.setAutoresizingMask_(18); // follow the badge's width and height\n    glass.setUserInteractionEnabled_(false);\n    try{glass.setAlpha_(0.35+(globalThis.__ga||0.12)*0.65);}catch(e){}\n    glass.setCornerConfiguration_(cls(\"UICornerConfiguration\").capsuleConfiguration());\n    badge.insertSubview_atIndex_(glass, 0);\n  } catch (e) {\n    log(\"[GlassBadge] glass error\", e);\n  }\n}\n\n// Bring back a badge that was tapped away.\nfunction restoreTapped(badge) {\n  if (badge.tag() !== TAPPED) return;\n  badge.setTag_(0);\n  badge.setAlpha_(1);\n}\n\n// zPosition only orders siblings, so also raise every wrapper\n// between the badge and its icon view.\nfunction raise(badge) {\n  try {\n    const iconClass = cls(\"SBIconView\");\n    const chain = [];\n    let v = badge;\n    let found = false;\n    for (let i = 0; i < 4 && v && v.superview(); i++) {\n      chain.push(v);\n      v = v.superview();\n      if (v.isKindOfClass_(iconClass)) { found = true; break; }\n    }\n    for (const view of found ? chain : [badge]) {\n      view.layer().setZPosition_(999);\n      view.superview().bringSubviewToFront_(view);\n    }\n  } catch (e) {\n    log(\"[GlassBadge] raise error\", e);\n  }\n}\n\nfunction styleBadge(badge) {\n  try {\n    raise(badge);\n    if (tapToHide || didEnableTouch) badge.setUserInteractionEnabled_(tapToHide);\n    // Hide first, so a color or scale error can't block it.\n    if (hidden) badge.setAlpha_(0);\n    else if (didHide) badge.setAlpha_(1);\n    updateGlass(badge);\n    badge.setOverrideBadgeBackgroundColor_(tint);\n    badge.setValue_forKeyPath_(tint ? SCALE : 1, \"layer.transform.scale\");\n  } catch (e) {\n    log(\"[GlassBadge] style error\", e);\n  }\n}\n\n// A spring from one value to rest. Core Animation removes it when done.\nfunction addSpring(layer, keyPath, from, to, damping, duration) {\n  const spring = cls(\"CASpringAnimation\").animationWithKeyPath_(keyPath);\n  spring.setFromValue_(from);\n  spring.setToValue_(to);\n  spring.setStiffness_(400);\n  spring.setDamping_(damping);\n  spring.setDuration_(duration);\n  layer.addAnimation_forKey_(spring, \"glassBadge.\" + keyPath);\n}\n\n// Pop in, then wiggle to a stop. Plays once.\nfunction playPop(badge) {\n  try {\n    if (!badge.window()) return; // called on removal too\n    const size = tint ? SCALE : 1;\n    const layer = badge.layer();\n    addSpring(layer, \"transform.scale\", size * 0.4, size, 14, 0.45);\n    addSpring(layer, \"transform.rotation.z\", 0.35, 0, 8, 0.7); // radians\n  } catch (e) {\n    log(\"[GlassBadge] pop error\", e);\n  }\n}\n\nfunction refresh() {\n  readSettings();\n  for (const badge of views(BADGE)) {\n    try{const g=badge.viewWithTag_(GLASS); if(g) g.removeFromSuperview();}catch(e){}\n    restoreTapped(badge);\n    styleBadge(badge);\n  }\n  didEnableTouch = tapToHide;\n  didHide = hidden;\n}\n\n// Keep SpringBoard from undoing the style.\nhook(BADGE, \"setAlpha:\", (self, orig, alpha) => {\n  const tapped = tapToHide && self.tag() === TAPPED;\n  orig(hidden || tapped ? 0 : alpha);\n});\nhook(BADGE, \"setOverrideBadgeBackgroundColor:\", (self, orig, color) => orig(tint || color));\n\n// SpringBoard can reorder views on relayout, so raise again.\nhook(BADGE, \"layoutSubviews\", (self, orig) => {\n  orig();\n  if (!hidden && tint) raise(self);\n});\n\n// Style badges that appear later.\nhook(BADGE, \"didMoveToWindow\", (self, orig) => {\n  orig();\n  if (hidden || tint || bounce || tapToHide) after(0, () => {\n    if (self.window()) restoreTapped(self);\n    styleBadge(self);\n    if (bounce) playPop(self);\n  });\n});\n\nonPrefs(refresh);\nonSwitch(on => {\n  enabled = on;\n  refresh();\n});\nrefresh();\n\n"
+}
